@@ -1,12 +1,43 @@
-class Main {
-static void main(String[] args) {
-int x = 1; 
-int[] y = new int[10]; 
-m(x, y); // Invoke m with arguments x and y
-System.out.println("x is " + x);
-System.out.println("y[0] is " + y[0]);
+class Car {
+    void vehicleType() {
+        System.out.println("Car");
+    }
+
+    Car() {
+        System.out.println("Car");
+    }
 }
-public static void m(int number, int[] numbers) {
-number = 1001; // Assign a new value to number
-numbers[0] = 5555; // Assign a new value to numbers[0]
-}}
+
+class Maruti extends Car {
+    void brand() {
+        System.out.println("Maruti");
+    }
+
+    void speed(int value) {
+        System.out.println("speed: " + value);
+    }
+
+    Maruti() {
+        System.out.println("sub class name");
+    }
+}
+
+class Baleno extends Maruti {
+    @Override
+    void speed(int value) {
+        System.out.println("speed: " + value);
+    }
+
+    Baleno() {
+        System.out.println("model name");
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        Baleno obj = new Baleno();
+        obj.vehicleType();
+        obj.brand();
+        obj.speed(200);
+    }
+}
