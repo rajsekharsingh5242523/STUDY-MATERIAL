@@ -1,43 +1,61 @@
-class Car {
-    void vehicleType() {
-        System.out.println("Car");
-    }
+import java.io.*;
+import java.util.*;
 
-    Car() {
-        System.out.println("Car");
-    }
-}
 
-class Maruti extends Car {
-    void brand() {
-        System.out.println("Maruti");
-    }
+class PriceProcessor{
 
-    void speed(int value) {
-        System.out.println("speed: " + value);
-    }
+    void writePrices(String source){
+    
+        Scanner input = new Scanner(System.in);
+        int num  = input.nextInt(); 
 
-    Maruti() {
-        System.out.println("sub class name");
-    }
-}
+        try(FileWriter fwrite = new FileWriter(source)){
 
-class Baleno extends Maruti {
-    @Override
-    void speed(int value) {
-        System.out.println("speed: " + value);
-    }
+            for(int i = 0 ;i < num;i++){
+                Double  holder = input.nextDouble (); 
+                fwrite.write(holder);
+            }
 
-    Baleno() {
-        System.out.println("model name");
-    }
-}
+        }catch(Exception e){
+            System.out.println(e);
+        }
+
+        }
+
+    
+
+        void copyAndDisplayPrices (String source,String  destinatio){
+
+
+            try{
+
+                FileReader fread = new FileReader(source);
+                
+                int i;
+
+                while(( i = fread.read()) != -1 ){
+                    System.out.print((double)i);
+                }
+
+                System.out.print("DONE reading ");
+
+
+            }catch(Exception e ){
+                System.out.println(e);
+            }
+
+        } 
+
+
+};
+
 
 class Main {
-    public static void main(String[] args) {
-        Baleno obj = new Baleno();
-        obj.vehicleType();
-        obj.brand();
-        obj.speed(200);
+    public static void main(String[] args) throws IOException {
+        PriceProcessor processor = new PriceProcessor();
+        String source = "prices.txt";
+        String destination = "tax.txt";
+        processor.writePrices(source);
+        processor.copyAndDisplayPrices(source, destination);
     }
 }
