@@ -1,0 +1,13 @@
+Id,Surv,Pclass,Name,Sex,Age,SibSp,Parch,Fare,Cabin,Emb
+1,0,3,"Braund, Owen",male,22,1,0,7.25,,S
+2,1,1,"Cumings, Florence",female,38,1,0,71.2833,C85,C
+3,1,3,"Heikkinen, Laina",female,26,0,0,7.925,,S
+4,1,1,"Futrelle, Jacques",female,35,1,0,53.1,C123,S
+5,0,3,"Allen, William",male,35,0,0,8.05,,S
+6,0,3,"Moran, James",male,,0,0,8.4583,,Q
+7,0,1,"McCarthy,Timothy",male,54,0,0,8.4583,E46,S
+8,0,3,"Palsson, Gosta",male,2,3,1,21.075,,S
+9,1,3,"Johnson, Oscar",female,27,0,2,11.1333,,S
+10,2,2,"Nasser, Nicholas",female,14,1,0,30.0708,,C
+11,1,3,"Sandstrom, Marg",female,4,1,1,16.7,G6,S
+12,1,1,"Bonnell, Eliz.",female,58,0,0,26.55,C103,
