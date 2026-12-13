@@ -1,9 +1,3 @@
-"""
-
-Author: Pedro F. Proenza
-
-"""
-
 import os
 import json
 import numpy as np
@@ -31,22 +25,31 @@ class Taco(utils.Dataset):
         # TODO: Once we got the server running
         # if auto_download is True:
         #     self.auto_download(dataset_dir, subset, year)
-        ann_filepath = os.path.join(dataset_dir , 'annotations')
+        ann_filepath = os.path.join(dataset_dir , 'annotations') #HERE WE JOIN THE DIR WITH THE ANNOTATION BASED ON OS 
         if round != None:
             ann_filepath += "_" + str(round) + "_" + subset + ".json"
         else:
             ann_filepath += ".json"
 
-        assert os.path.isfile(ann_filepath)
+
+        print(ann_filepath)
 
         # Load dataset
-        dataset = json.load(open(ann_filepath, 'r'))
+
+        if not os.path.isfile(ann_filepath):
+            raise FileNotFoundError(f"Annotation file not found: {ann_filepath}")
+
+        with open(ann_filepath, "r", encoding="utf-8") as file:
+            dataset = json.load(file)
+
+        print(dataset)   
 
         # Replace dataset original classes before calling the coco Constructor
         # Some classes may be assigned background to remove them from the dataset
         self.replace_dataset_classes(dataset, class_map)
 
         taco_alla_coco = COCO()
+        # WE CAN SEE THE COCO  FORMAT FOR DATA (ANNOTATION) HOLDING https://cocodataset.org/#format-data  
         taco_alla_coco.dataset = dataset
         taco_alla_coco.createIndex()
 
@@ -54,18 +57,22 @@ class Taco(utils.Dataset):
         # Definitely not the most efficient way
         image_ids = []
         background_id = -1
-        class_ids = sorted(taco_alla_coco.getCatIds())
+        
+        class_ids = sorted(taco_alla_coco.getCatIds()) # SO HER WE COLLECT ALL THE CATEGORYIDS
+        
         for i in class_ids:
-            class_name = taco_alla_coco.loadCats(i)[0]["name"]
+            class_name = taco_alla_coco.loadCats(i)[0]["name"]  # THEN WE ROLL THORUGHT THEM AND GET THERE NAME 
             if class_name != 'Background':
-                self.add_class("taco", i, class_name)
-                image_ids.extend(list(taco_alla_coco.getImgIds(catIds=i)))
+                self.add_class("taco", i, class_name) #REGISTER TO THE PARENT CLASS THAT IS THE utils class IT INHERATED THE CLASS PROPERTY
+                image_ids.extend(list(taco_alla_coco.getImgIds(catIds=i)))  # GET THE IMAGE ID CONTAINGIN THAT CLASS_NAME(i)  SO IT OUTPUT IS A LIST AND THAT IS GET EXTEENDE TO THE image_ids LIST
             else:
-                background_id = i
-        image_ids = list(set(image_ids))
+                background_id = i # WE ASSIGN THIS VALUES AS WE DEFALUT IT TO -1 
+        image_ids = sorted(list(set(image_ids)))
+
+        print(image_ids) # HERE WE CAN SEE ALL SORTED AND UNIQUE LIST OF IMAGES FO ALL THE catids TOGETHER
 
         if background_id > -1:
-            class_ids.remove(background_id)
+            class_ids.remove(background_id) #AS WE DONT TREAT THE BackGround AS MASK R-CNN
 
         print('Number of images used:', len(image_ids))
 
@@ -81,7 +88,7 @@ class Taco(utils.Dataset):
         if return_taco:
             return taco_alla_coco
 
-    def add_transplanted_dataset(self, dataset_dir, class_map = None):
+    def add_transplanted_dataset(self, dataset_dir, class_map = None): # THIS FUNCTION ADD NEW IMGAES SAME WAY AS THE ABOVE ONE 
 
         # Load dataset
         ann_filepath = os.path.join(dataset_dir, 'annotations.json')
@@ -114,6 +121,8 @@ class Taco(utils.Dataset):
 
         # Retrieve list of training image ids
         train_image_ids = [x['id'] for x in self.image_info]
+
+        print(train_image_ids) # HERE WE CAN SEE THE ALREADY REGISTERED IMAGES IN THE CURRENT DATASET
 
         nr_train_images_so_far = len(train_image_ids)
 
@@ -154,7 +163,9 @@ class Taco(utils.Dataset):
 
         # If has an alpha channel, remove it for consistency
         if img_shape[-1] == 4:
-            image = image[..., :3]
+            image.convert("RGB")
+
+        # TODO A rotation does not normally change the number of channels, but the more robust approach is to normalise the image first and then inspect its final shape.
 
         return np.array(image)
 
@@ -171,7 +182,7 @@ class Taco(utils.Dataset):
 
         Returns:
         masks: A bool array of shape [height, width, instance count] with
-            one mask per instance.
+            one mask per instance. SO IF WE HAVE MULTIPLE INSRTANCE (PLATIC) THE COUNTER REPRESENT IT
         class_ids: a 1D array of class IDs of the instance masks.
         """
 
@@ -182,10 +193,10 @@ class Taco(utils.Dataset):
         annotations = self.image_info[image_id]["annotations"]
         # Build mask of shape [height, width, instance_count] and list
         # of class IDs that correspond to each channel of the mask.
-        for annotation in annotations:
+        for annotation in annotations: # HERE THE THINGS IS THAT A IMAGE CAN CAN HAVE MULPLE OBJECT IN A SINGLE IMAGE
             class_id = self.map_source_class_id("taco.{}".format(annotation['category_id']))
             if class_id:
-                m = utils.annToMask(annotation, image_info["height"],image_info["width"])
+                m = utils.annToMask(annotation, image_info["height"],image_info["width"])   # The helper converts the annotation's polygon or other COCO segmentation representation into a two-dimensional bitmap.
                 # Some objects are so small that they're less than 1 pixel area
                 # and end up rounded out. Skip those objects.
                 if m.max() < 1:
@@ -238,7 +249,7 @@ class Taco(utils.Dataset):
                 'supercategory': '',
                 'id': id_rectified,  # Background has id=0
                 'name': class_new_name,
-            }
+            }   
             dataset['categories'].append(category)
             # Map class names
             for class_original in class_originals:
