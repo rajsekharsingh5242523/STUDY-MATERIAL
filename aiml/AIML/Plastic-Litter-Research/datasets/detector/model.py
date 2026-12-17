@@ -41,25 +41,33 @@ assert LooseVersion(keras.__version__) >= LooseVersion('2.0.8')
 #  Utility Functions
 ############################################################
 
-def log(text, array=None):
+def log(text, array=None): # HERE WE USE THE None AS SO THAT THIS FUNCTION ALSO WORK ALSO WITH text 
     """Prints a text message. And, optionally, if a Numpy array is provided it
     prints it's shape, min, and max values.
     """
     if array is not None:
-        text = text.ljust(25)
-        text += ("shape: {:20}  min: {:10.5f}  max: {:10.5f}  {}".format(
-            str(array.shape),
-            array.min() if array.size else "",
-            array.max() if array.size else "",
-            array.dtype))
+        print(f"{text}   shape: {array.shape} min: {array.min() if array.size else "" }  max: {array.max() if array.size else ""}  {array.dtype}")
+
+    #if array is not None:
+    #    text = text.ljust(25)
+    #    text += ("shape: {:20}  min: {:10.5f}  max: {:10.5f}  {}".format(
+    #        str(array.shape),
+    #        array.min() if array.size else "", ------->
+                                                #        if array.size:
+                                                #            result = array.min()
+                                                #       else:
+                                                #            result = ""
+    #        array.max() if array.size else "",
+    #        array.dtype))
+
     print(text)
 
 
-class BatchNorm(KL.BatchNormalization):
+class BatchNorm(KL.BatchNormalization): # SO IT WORK LIKE A NOB TO TURN ON / OFF THE BATCHMORMALIZATION
     """Extends the Keras BatchNormalization class to allow a central place
     to make changes if needed.
 
-    Batch normalization has a negative effect on training if batches are small
+    Batch normalization has a negative effect on traininag if batches are small
     so this layer is often frozen (via setting in Config class) and functions
     as linear layer.
     """
@@ -73,7 +81,7 @@ class BatchNorm(KL.BatchNormalization):
         return super(self.__class__, self).call(inputs, training=training)
 
 
-def compute_backbone_shapes(config, image_shape):
+def compute_backbone_shapes(config, image_shape): # config GETS  THE MODEL CONFIGARATION SETTING
     """Computes the width and height of each stage of the backbone network.
     
     Returns:
@@ -98,7 +106,7 @@ def identity_block(input_tensor, kernel_size, filters, stage, block,
                    use_bias=True, train_bn=True):
     """The identity_block is the block that has no conv layer at shortcut
     # Arguments
-        input_tensor: input tensor
+        input_tensor:  tensor Feature map entering the block like a array
         kernel_size: defualt 3, the kernel size of middle conv layer at main path
         filters: list of integers, the nb_filters of 3 conv layer at main path
         stage: integer, current stage label, used for generating layer names
@@ -106,25 +114,28 @@ def identity_block(input_tensor, kernel_size, filters, stage, block,
         use_bias: Boolean. To use or not use a bias in conv layers.
         train_bn: Boolean. Train or freeze Batch Norm layres
     """
-    nb_filter1, nb_filter2, nb_filter3 = filters
+    nb_filter1, nb_filter2, nb_filter3 = filters # here we are unpacking of a array say [64,64,128] then all get separate value here 
+
+    # here we do the naming of the layers
     conv_name_base = 'res' + str(stage) + block + '_branch'
     bn_name_base = 'bn' + str(stage) + block + '_branch'
 
-    x = KL.Conv2D(nb_filter1, (1, 1), name=conv_name_base + '2a',
+    x = KL.Conv2D(nb_filter1, (1, 1), name=conv_name_base + '2a', #produces nb_filter1 output channels and (1,1) as we say we can reduce the number of incoming channel to just nb_filter1 
                   use_bias=use_bias)(input_tensor)
     x = BatchNorm(name=bn_name_base + '2a')(x, training=train_bn)
     x = KL.Activation('relu')(x)
 
-    x = KL.Conv2D(nb_filter2, (kernel_size, kernel_size), padding='same',
+    x = KL.Conv2D(nb_filter2, (kernel_size, kernel_size), padding='same', #padding='same' preserves the spatial dimensions as we need to resnet as it should be same dimention of the  input_tensor
                   name=conv_name_base + '2b', use_bias=use_bias)(x)
-    x = BatchNorm(name=bn_name_base + '2b')(x, training=train_bn)
+    x = BatchNorm(name=bn_name_base + '2b')(x, training=train_bn)   # Batch Normalization statistics can become unreliable with very small batches 
     x = KL.Activation('relu')(x)
 
-    x = KL.Conv2D(nb_filter3, (1, 1), name=conv_name_base + '2c',
+    x = KL.Conv2D(nb_filter3, (1, 1), name=conv_name_base + '2c', 
                   use_bias=use_bias)(x)
     x = BatchNorm(name=bn_name_base + '2c')(x, training=train_bn)
 
-    x = KL.Add()([x, input_tensor])
+    x = KL.Add()([x, input_tensor]) # here we are appling the resnet logic
+
     x = KL.Activation('relu', name='res' + str(stage) + block + '_out')(x)
     return x
 
@@ -152,6 +163,8 @@ def conv_block(input_tensor, kernel_size, filters, stage, block,
     x = BatchNorm(name=bn_name_base + '2a')(x, training=train_bn)
     x = KL.Activation('relu')(x)
 
+    # after this we are not doing maxpooling as we will miss little detail or pieces of plastic can become difficult to find as while maxpooling we take the max value to the next layer
+
     x = KL.Conv2D(nb_filter2, (kernel_size, kernel_size), padding='same',
                   name=conv_name_base + '2b', use_bias=use_bias)(x)
     x = BatchNorm(name=bn_name_base + '2b')(x, training=train_bn)
@@ -161,7 +174,7 @@ def conv_block(input_tensor, kernel_size, filters, stage, block,
                   '2c', use_bias=use_bias)(x)
     x = BatchNorm(name=bn_name_base + '2c')(x, training=train_bn)
 
-    shortcut = KL.Conv2D(nb_filter3, (1, 1), strides=strides,
+    shortcut = KL.Conv2D(nb_filter3, (1, 1), strides=strides,# here we shortcut convolution produces the same number of output channels as the befor e this nb_filter3 so this way even if the  no of channel chNged compared to og we can still add
                          name=conv_name_base + '1', use_bias=use_bias)(input_tensor)
     shortcut = BatchNorm(name=bn_name_base + '1')(shortcut, training=train_bn)
 
@@ -175,6 +188,72 @@ def resnet_graph(input_image, architecture, stage5=False, train_bn=True):
         architecture: Can be resnet50 or resnet101
         stage5: Boolean. If False, stage5 of the network is not created
         train_bn: Boolean. Train or freeze Batch Norm layres
+
+
+                          INPUT IMAGE
+                       |
+                       v
+                 ZERO PADDING
+                       |
+                       v
+                7 × 7 CONVOLUTION
+                       |
+                       v
+               BATCH NORMALIZATION
+                       |
+                       v
+                     ReLU
+                       |
+                       v
+                  MAX POOLING
+                       |
+                       v
+                      C1
+                       |
+                       v
+       +-------------------------------+
+       |           STAGE 2             |
+       |  1 Convolution Block          |
+       |  2 Identity Blocks            |
+       +-------------------------------+
+                       |
+                       v
+                      C2
+                       |
+                       v
+       +-------------------------------+
+       |           STAGE 3             |
+       |  1 Convolution Block          |
+       |  3 Identity Blocks            |
+       +-------------------------------+
+                       |
+                       v
+                      C3
+                       |
+                       v
+       +-------------------------------+
+       |           STAGE 4             |
+       |  1 Convolution Block          |
+       |  5 Identity Blocks (ResNet-50)|
+       | 22 Identity Blocks (ResNet-101)|
+       +-------------------------------+
+                       |
+                       v
+                      C4
+                       |
+                       v
+       +-------------------------------+
+       |           STAGE 5             |
+       |       Optional stage          |
+       |  1 Convolution Block          |
+       |  2 Identity Blocks            |
+       +-------------------------------+
+                       |
+                       v
+                      C5
+
+
+
     """
     assert architecture in ["resnet50", "resnet101"]
     # Stage 1
@@ -193,7 +272,7 @@ def resnet_graph(input_image, architecture, stage5=False, train_bn=True):
     x = identity_block(x, 3, [128, 128, 512], stage=3, block='c', train_bn=train_bn)
     C3 = x = identity_block(x, 3, [128, 128, 512], stage=3, block='d', train_bn=train_bn)
     # Stage 4
-    x = conv_block(x, 3, [256, 256, 1024], stage=4, block='a', train_bn=train_bn)
+    x = conv_block(x, 3, [256, 256, 1024], stage=4, block='a', train_bn=train_bn) #Where ResNet-50 and ResNet-101 Differ
     block_count = {"resnet50": 5, "resnet101": 22}[architecture]
     for i in range(block_count):
         x = identity_block(x, 3, [256, 256, 1024], stage=4, block=chr(98 + i), train_bn=train_bn)

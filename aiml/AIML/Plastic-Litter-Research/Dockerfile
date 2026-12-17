@@ -27,7 +27,8 @@ RUN python -m pip install --no-cache-dir \
     Cython \
     pycocotools \
     scipy \
-    scikit-image
+    scikit-image \ 
+    random
 
 # Default project directory
 WORKDIR /workspace
