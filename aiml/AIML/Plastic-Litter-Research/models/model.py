@@ -174,7 +174,7 @@ def conv_block(input_tensor, kernel_size, filters, stage, block,
                   '2c', use_bias=use_bias)(x)
     x = BatchNorm(name=bn_name_base + '2c')(x, training=train_bn)
 
-    shortcut = KL.Conv2D(nb_filter3, (1, 1), strides=strides,# here we shortcut convolution produces the same number of output channels as the befor e this nb_filter3 so this way even if the  no of channel chNged compared to og we can still add
+    shortcut = KL.Conv2D(nb_filter3, (1, 1), strides=strides,# here we shortcut convolution produces the same number of output channels as the before this nb_filter3 so this way even if the  no of channel chNged compared to og we can still add
                          name=conv_name_base + '1', use_bias=use_bias)(input_tensor)
     shortcut = BatchNorm(name=bn_name_base + '1')(shortcut, training=train_bn)
 
@@ -184,7 +184,7 @@ def conv_block(input_tensor, kernel_size, filters, stage, block,
 
 
 def resnet_graph(input_image, architecture, stage5=False, train_bn=True):
-    """Build a ResNet graph.
+    """Build a ResNet graph. decoding part
         architecture: Can be resnet50 or resnet101
         stage5: Boolean. If False, stage5 of the network is not created
         train_bn: Boolean. Train or freeze Batch Norm layres
@@ -263,7 +263,7 @@ def resnet_graph(input_image, architecture, stage5=False, train_bn=True):
     x = KL.Activation('relu')(x)
     C1 = x = KL.MaxPooling2D((3, 3), strides=(2, 2), padding="same")(x)
     # Stage 2
-    x = conv_block(x, 3, [64, 64, 256], stage=2, block='a', strides=(1, 1), train_bn=train_bn)
+    x = conv_block(x, 3, [64, 64, 256], stage=2, block='a', strides=(1, 1), train_bn=train_bn) # here the imput the imput image filter is of 256 but then in side the resnet encoding we are using 64 to first descrease and then yes secound 64 for learingi the pattern for less computing power the rescale it to original filter size as input 
     x = identity_block(x, 3, [64, 64, 256], stage=2, block='b', train_bn=train_bn)
     C2 = x = identity_block(x, 3, [64, 64, 256], stage=2, block='c', train_bn=train_bn)
     # Stage 3
@@ -292,12 +292,17 @@ def resnet_graph(input_image, architecture, stage5=False, train_bn=True):
 ############################################################
 
 def apply_box_deltas_graph(boxes, deltas):
+
+    # TODO : WHY DONT WE TRY TO GET THE THE BOXES INPUT ONLY IN THE SAME FORMAT AS DELTAS LIKE HOW IN YOLO
+
+    # this is the detection head for the position of the object
     """Applies the given deltas to the given boxes.
-    boxes: [N, (y1, x1, y2, x2)] boxes to update
-    deltas: [N, (dy, dx, log(dh), log(dw))] refinements to apply
+    boxes: [N, (y1, x1, y2, x2)] boxes to update so this is the found possible object locations
+    deltas: [N, (dy, dx, log(dh), log(dw))] refinements to apply Vertical centre adjustment , Horizontal centre adjustment , Height adjustment , Width adjustment so using this 
+    adjestmen their position, height and width using predictions from the RPN.
     """
     # Convert to y, x, h, w
-    height = boxes[:, 2] - boxes[:, 0]
+    height = boxes[:, 2] - boxes[:, 0] # boxes = [[100, 150, 300, 250], [200, 100, 400, 300]]
     width = boxes[:, 3] - boxes[:, 1]
     center_y = boxes[:, 0] + 0.5 * height
     center_x = boxes[:, 1] + 0.5 * width
@@ -305,8 +310,9 @@ def apply_box_deltas_graph(boxes, deltas):
     # Apply deltas
     center_y += deltas[:, 0] * height
     center_x += deltas[:, 1] * width
-    height *= tf.exp(deltas[:, 2])
+    height *= tf.exp(deltas[:, 2]) # exp is used to ensures the resulting height remains positive, provided the original height is positive.
     width *= tf.exp(deltas[:, 3])
+
     # Convert back to y1, x1, y2, x2
     y1 = center_y - 0.5 * height
     x1 = center_x - 0.5 * width
@@ -335,6 +341,27 @@ def clip_boxes_graph(boxes, window):
 
 
 class ProposalLayer(KE.Layer):
+
+    """generates and filters candidate bounding boxes using the RPN predictions
+
+
+    1. Select top-scoring anchors: It selects the top anchors based on their objectness scores using tf.nn.top_k().
+
+    2. Gather corresponding anchors: It uses the selected indices to retrieve the actual anchor coordinates.
+
+    3. Apply bounding-box deltas: It applies the predicted deltas to the selected anchors to refine their coordinates. These deltas are predicted by the RPN box-regression head.
+
+    4. Clip the refined boxes: It uses window to ensure the refined bounding boxes remain within the valid image boundaries, excluding padded areas.
+
+    5. Apply Non-Maximum Suppression (NMS): It compares overlapping candidate boxes using IoU and removes redundant boxes, keeping the stronger-scoring candidates.
+
+    6. Generate final proposals: It gathers the remaining boxes into proposals.
+
+    7. Return proposals: The ProposalLayer returns these candidate regions to be used in later stages of Mask R-CNN, particularly ROI Align.
+
+    """
+
+
     """Receives anchor scores and selects a subset to pass as proposals
     to the second stage. Filtering is done based on anchor scores and
     non-max suppression to remove overlaps. It also applies bounding
@@ -350,7 +377,7 @@ class ProposalLayer(KE.Layer):
     """
 
     def __init__(self, proposal_count, nms_threshold, config=None, **kwargs):
-        super(ProposalLayer, self).__init__(**kwargs)
+        super(ProposalLayer, self).__init__(**kwargs) # calls the constructor of the parent Keras Layer class needs to initialize the underlying Keras layer functionality
         self.config = config
         self.proposal_count = proposal_count
         self.nms_threshold = nms_threshold
@@ -369,8 +396,10 @@ class ProposalLayer(KE.Layer):
         pre_nms_limit = tf.minimum(6000, tf.shape(anchors)[1])
         ix = tf.nn.top_k(scores, pre_nms_limit, sorted=True,
                          name="top_anchors").indices
+        # here we are selecting the top ix scores
         scores = utils.batch_slice([scores, ix], lambda x, y: tf.gather(x, y),
                                    self.config.IMAGES_PER_GPU)
+        # here we are selecting the top ix deltas on the same ix 
         deltas = utils.batch_slice([deltas, ix], lambda x, y: tf.gather(x, y),
                                    self.config.IMAGES_PER_GPU)
         pre_nms_anchors = utils.batch_slice([anchors, ix], lambda a, x: tf.gather(a, x),
@@ -380,9 +409,9 @@ class ProposalLayer(KE.Layer):
         # Apply deltas to anchors to get refined anchors.
         # [batch, N, (y1, x1, y2, x2)]
         boxes = utils.batch_slice([pre_nms_anchors, deltas],
-                                  lambda x, y: apply_box_deltas_graph(x, y),
+                                  lambda x, y: apply_box_deltas_graph(x, y), # here we are appling the deltas the top deltas to the top anchors
                                   self.config.IMAGES_PER_GPU,
-                                  names=["refined_anchors"])
+                                  names=["refined_anchors"]) # as the name sayes
 
         tensor_dtype = np.float32
 
@@ -408,9 +437,11 @@ class ProposalLayer(KE.Layer):
             # Pad if needed
             padding = tf.maximum(self.proposal_count - tf.shape(proposals)[0], 0)
             proposals = tf.pad(proposals, [(0, padding), (0, 0)])
+
+            # TODO : This code pads proposals, but it does not pad scores_post_nms in this nested function. The method later returns both. That means the score tensor can contain fewer entries than the proposal tensor when NMS selects fewer than proposal_count boxes. This is worth checking if you modify or debug this implementation.
             return proposals, scores_post_nms
-        proposals, scores_post_nms = utils.batch_slice([boxes, scores], nms,
-                                      self.config.IMAGES_PER_GPU)
+        
+        proposals, scores_post_nms = utils.batch_slice([boxes, scores], nms,self.config.IMAGES_PER_GPU)
         return [proposals, scores_post_nms]
 
     def compute_output_shape(self, input_shape):
@@ -800,6 +831,9 @@ def refine_detections_graph(rois, probs, deltas, window, config):
     # Class-specific bounding box deltas
     deltas_specific = tf.gather_nd(deltas, indices)
     # Apply bounding box deltas
+
+    # TODO: here we havve to check on that can we get the input but in y,x,h,w
+
     # Shape: [boxes, (y1, x1, y2, x2)] in normalized coordinates
     refined_rois = apply_box_deltas_graph(
         rois, deltas_specific * config.BBOX_STD_DEV)
