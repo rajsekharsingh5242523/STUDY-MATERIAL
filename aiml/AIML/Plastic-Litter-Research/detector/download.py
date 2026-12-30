@@ -14,7 +14,7 @@ parser = argparse.ArgumentParser(description='')
 parser.add_argument('--dataset_path', required=False, default= './data/annotations/annotations.json', help='Path to annotations')
 args = parser.parse_args()
 
-dataset_dir = os.path.dirname(args.dataset_path)
+dataset_dir = "./taco-images"
 
 print('Note. If for any reason the connection is broken. Just call me again and I will start where I left.')
 
@@ -35,8 +35,7 @@ with open(args.dataset_path, 'r') as f:
 
         # Create subdir if necessary
         subdir = os.path.dirname(file_path)
-        if not os.path.isdir(subdir):
-            os.mkdir(subdir)
+        os.makedirs(subdir, exist_ok=True)
 
         if not os.path.isfile(file_path):
             # Download and save the original bytes, no re-encoding

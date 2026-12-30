@@ -11,7 +11,7 @@ from pycocotools.coco import COCO
 class Taco(utils.Dataset):
 
     def load_taco(self, dataset_dir, round, subset, class_ids=None,
-                  class_map=None, return_taco=False, auto_download=False):
+                  class_map=None, return_taco=False, auto_download=True):
         """Load a subset of the TACO dataset.
         dataset_dir: The root directory of the TACO dataset.
         round: split number
