@@ -27,9 +27,8 @@ import tensorflow as tf
 import keras
 import keras.backend as K
 import keras.layers as KL
-import keras.engine as KE
 import keras.models as KM
-import utils
+from detector import utils
 
 # Requires TensorFlow 1.3+ and Keras 2.0.8+.
 from distutils.version import LooseVersion
@@ -46,8 +45,7 @@ def log(text, array=None): # HERE WE USE THE None AS SO THAT THIS FUNCTION ALSO 
     prints it's shape, min, and max values.
     """
     if array is not None:
-        print(f"{text}   shape: {array.shape} min: {array.min() if array.size else "" }  max: {array.max() if array.size else ""}  {array.dtype}")
-
+        print(f"{text}   shape: {array.shape} min: {array.min() if array.size else ''}  max: {array.max() if array.size else ''}  {array.dtype}")
     #if array is not None:
     #    text = text.ljust(25)
     #    text += ("shape: {:20}  min: {:10.5f}  max: {:10.5f}  {}".format(
@@ -374,7 +372,7 @@ def clip_boxes_graph(boxes, window):
     return clipped
 
 
-class ProposalLayer(KE.Layer):
+class ProposalLayer(KL.Layer):
 
     """generates and filters candidate bounding boxes using the RPN predictions
 
@@ -492,7 +490,7 @@ def log2_graph(x):
     return tf.log(x) / tf.log(tf.constant(2.0, dtype=tensor_dtype)) # TODO : math.log2() we can use here no
 
 
-class PyramidROIAlign(KE.Layer):
+class PyramidROIAlign(KL.Layer):
     """Implements ROI Pooling on multiple levels of the feature pyramid.
 
     Params:
@@ -776,7 +774,7 @@ def detection_targets_graph(proposals, gt_class_ids, gt_boxes, gt_masks, config)
     return rois, roi_gt_class_ids, deltas, masks
 
 
-class DetectionTargetLayer(KE.Layer):
+class DetectionTargetLayer(KL.Layer):
     """Subsamples proposals and generates target box refinement, class_ids,
     and masks for each.
 
@@ -971,7 +969,7 @@ def refine_detections_graph(rois, probs, deltas, window, config):
     return detections
 
 
-class DetectionLayer(KE.Layer):
+class DetectionLayer(KL.Layer):
     """Takes classified proposal boxes and their bounding box deltas and
     returns the final detection boxes.
 

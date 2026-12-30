@@ -2,7 +2,7 @@ import os
 import json
 import numpy as np
 import copy
-import utils
+from detector import utils
 
 from PIL import Image, ExifTags
 
@@ -20,6 +20,9 @@ class Taco(utils.Dataset):
         class_map: Dictionary used to assign original classes to new class system
         return_coco: If True, returns the COCO object.
         auto_download: Automatically download and unzip MS-COCO images and annotations
+
+
+         HINT : loads the selected TACO annotation file, remaps its original categories into your custom classes, creates a COCO index, registers non-background classes, collects images containing those classes, and adds their image paths and annotations to the dataset.
         """
 
         # TODO: Once we got the server running
@@ -31,8 +34,7 @@ class Taco(utils.Dataset):
         else:
             ann_filepath += ".json"
 
-
-        print(ann_filepath)
+        print(ann_filepath,"\n") 
 
         # Load dataset
 
@@ -42,15 +44,15 @@ class Taco(utils.Dataset):
         with open(ann_filepath, "r", encoding="utf-8") as file:
             dataset = json.load(file)
 
-        print(dataset)   
+        # print(dataset,"\n")   from here we can see the how the annotations.json look 
 
         # Replace dataset original classes before calling the coco Constructor
         # Some classes may be assigned background to remove them from the dataset
-        self.replace_dataset_classes(dataset, class_map)
-
+        check = self.replace_dataset_classes(dataset, class_map) # Dictionaries are mutable objects. Passing a dictionary into a function allows the function to modify the original dictionary without returning it.
+        #print(f"replace_dataset_classes output : {check}")
         taco_alla_coco = COCO()
         # WE CAN SEE THE COCO  FORMAT FOR DATA (ANNOTATION) HOLDING https://cocodataset.org/#format-data  
-        taco_alla_coco.dataset = dataset
+        taco_alla_coco.dataset = dataset # here we are assigning the  our  annotations.json which  follow the coco structure for object detection 
         taco_alla_coco.createIndex()
 
         # Add images and classes except Background
@@ -58,8 +60,9 @@ class Taco(utils.Dataset):
         image_ids = []
         background_id = -1
         
-        class_ids = sorted(taco_alla_coco.getCatIds()) # SO HER WE COLLECT ALL THE CATEGORYIDS
-        
+        class_ids = sorted(taco_alla_coco.getCatIds()) # SO HERE WE COLLECT ALL THE CATEGORYIDS
+        # print(class_ids,"\n") class_ids = [0, 1] ifw we say 0 is Background and 1 is litter 
+
         for i in class_ids:
             class_name = taco_alla_coco.loadCats(i)[0]["name"]  # THEN WE ROLL THORUGHT THEM AND GET THERE NAME 
             if class_name != 'Background':
@@ -69,7 +72,7 @@ class Taco(utils.Dataset):
                 background_id = i # WE ASSIGN THIS VALUES AS WE DEFALUT IT TO -1 
         image_ids = sorted(list(set(image_ids)))
 
-        print(image_ids) # HERE WE CAN SEE ALL SORTED AND UNIQUE LIST OF IMAGES FO ALL THE catids TOGETHER
+       # HERE WE CAN SEE ALL SORTED AND UNIQUE LIST OF IMAGES FO ALL THE catids TOGETHER
 
         if background_id > -1:
             class_ids.remove(background_id) #AS WE DONT TREAT THE BackGround AS MASK R-CNN
@@ -222,12 +225,12 @@ class Taco(utils.Dataset):
             return super(Taco, self).load_mask(image_id)
 
     def replace_dataset_classes(self, dataset, class_map):
-        """ Replaces classes of dataset based on a dictionary"""
+        """ Replaces classes of dataset based on a dictionary(class_map) GIVE WHICH IS THE NEW CATERGORITY  acoording to the TACO_CONFIG  BUT WITH THE SAME ID"""
         class_new_names = list(set(class_map.values()))
         class_new_names.sort()
         class_originals = copy.deepcopy(dataset['categories'])
         dataset['categories'] = []
-        class_ids_map = {}  # map from old id to new id
+        class_ids_map = {}  #  here we map from old id to new id
 
         # Assign background id 0
         has_background = False
@@ -243,10 +246,10 @@ class Taco(utils.Dataset):
             # Make sure id:0 is reserved for background
             id_rectified = id_new
             if not has_background:
-                id_rectified += 1
+                id_rectified += 1 #we have this so may be o0background and 1 littler and 2 some thinsg else right
 
             category = {
-                'supercategory': '',
+                'supercategory': '', #The original supercategory may no longer accurately describe the new category.
                 'id': id_rectified,  # Background has id=0
                 'name': class_new_name,
             }   
@@ -259,3 +262,13 @@ class Taco(utils.Dataset):
         # Update annotations category id tag
         for ann in dataset['annotations']:
             ann['category_id'] = class_ids_map[ann['category_id']]
+
+        # output sample for input : class_map = {'Aluminium foil': 'Background'}
+        #{
+        #    'supercategory': '',
+        #        'id': 0,
+        #        'name': 'Background'
+        #}
+        
+        return dataset
+
