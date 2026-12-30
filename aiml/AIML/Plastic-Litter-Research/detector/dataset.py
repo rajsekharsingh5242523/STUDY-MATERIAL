@@ -25,6 +25,8 @@ class Taco(utils.Dataset):
          HINT : loads the selected TACO annotation file, remaps its original categories into your custom classes, creates a COCO index, registers non-background classes, collects images containing those classes, and adds their image paths and annotations to the dataset.
         """
 
+        image_raw_dir = "/workspace/taco-images"
+        
         # TODO: Once we got the server running
         # if auto_download is True:
         #     self.auto_download(dataset_dir, subset, year)
@@ -83,7 +85,7 @@ class Taco(utils.Dataset):
         for i in image_ids:
             self.add_image(
                 "taco", image_id=i,
-                path=os.path.join(dataset_dir, taco_alla_coco.imgs[i]['file_name']),
+                path=os.path.join(image_dir,taco_alla_coco.imgs[i]['file_name']),                
                 width=taco_alla_coco.imgs[i]["width"],
                 height=taco_alla_coco.imgs[i]["height"],
                 annotations=taco_alla_coco.loadAnns(taco_alla_coco.getAnnIds(

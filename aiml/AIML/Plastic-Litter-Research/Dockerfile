@@ -23,6 +23,8 @@ RUN python -m pip install --no-cache-dir \
     Cython \
     pycocotools \
     scipy \
+    imgaug \
+    imageio \
     scikit-image \
     jupyterlab
 
