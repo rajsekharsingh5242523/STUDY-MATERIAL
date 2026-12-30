@@ -1,24 +1,20 @@
 
-# Start with the TensorFlow image
-FROM tensorflow/tensorfloexit
-w:2.22.0
+# TensorFlow 2.22 with GPU and Jupyter
+FROM tensorflow/tensorflow:2.22.0-gpu-jupyter
 
-# Prevent Python from writing .pyc files
+# Python environment
 ENV PYTHONDONTWRITEBYTECODE=1
-
-# Show Python output immediately
 ENV PYTHONUNBUFFERED=1
 
-# Install the Graphviz system application
+# Install Graphviz system application
 RUN apt-get update && apt-get install -y --no-install-recommends \
     graphviz \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
+# Install project dependencies
 RUN python -m pip install --no-cache-dir \
     Pillow \
     requests \
-    jupyter \
     numpy \
     pandas \
     matplotlib \
@@ -27,19 +23,13 @@ RUN python -m pip install --no-cache-dir \
     Cython \
     pycocotools \
     scipy \
-    scikit-image \ 
-    random
+    scikit-image \
+    jupyterlab
 
-# Default project directory
+# Project directory
 WORKDIR /workspace
 
-# Start the container with Bash
-CMD ["bash"]
+# Start Jupyter Notebook
+EXPOSE 8888
 
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
-
-ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
-
-CMD ["bash"]
+CMD ["jupyter", "notebook", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--allow-root"]
