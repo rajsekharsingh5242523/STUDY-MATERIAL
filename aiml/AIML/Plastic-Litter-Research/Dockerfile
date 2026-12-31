@@ -26,7 +26,10 @@ RUN python -m pip install --no-cache-dir \
     imgaug \
     imageio \
     scikit-image \
-    jupyterlab
+    jupyterlab \
+    libgl1 \
+    libglib2.0-0 \
+    imaug==0.4.2 \
 
 # Project directory
 WORKDIR /workspace

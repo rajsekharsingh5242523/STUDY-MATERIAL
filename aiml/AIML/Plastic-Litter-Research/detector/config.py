@@ -51,6 +51,7 @@ class Config(object):
     # Backbone network architecture
     # Supported values are: resnet50, resnet101
     BACKBONE = "resnet50"
+    BACKBONE_Unet = "resnet34"
 
     # Optimizer
     OPTIMIZER = 'SGD'

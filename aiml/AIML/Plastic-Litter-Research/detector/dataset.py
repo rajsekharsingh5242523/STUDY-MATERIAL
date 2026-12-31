@@ -63,7 +63,7 @@ class Taco(utils.Dataset):
         background_id = -1
         
         class_ids = sorted(taco_alla_coco.getCatIds()) # SO HERE WE COLLECT ALL THE CATEGORYIDS
-        # print(class_ids,"\n") class_ids = [0, 1] ifw we say 0 is Background and 1 is litter 
+        #print(class_ids,"\n") #class_ids = [0, 1] ifw we say 0 is Background and 1 is litter 
 
         for i in class_ids:
             class_name = taco_alla_coco.loadCats(i)[0]["name"]  # THEN WE ROLL THORUGHT THEM AND GET THERE NAME 
@@ -74,7 +74,7 @@ class Taco(utils.Dataset):
                 background_id = i # WE ASSIGN THIS VALUES AS WE DEFALUT IT TO -1 
         image_ids = sorted(list(set(image_ids)))
 
-       # HERE WE CAN SEE ALL SORTED AND UNIQUE LIST OF IMAGES FO ALL THE catids TOGETHER
+        print("class_ids:",class_ids) # HERE WE CAN SEE ALL SORTED AND UNIQUE LIST OF IMAGES FO ALL THE catids TOGETHER
 
         if background_id > -1:
             class_ids.remove(background_id) #AS WE DONT TREAT THE BackGround AS MASK R-CNN
@@ -85,7 +85,7 @@ class Taco(utils.Dataset):
         for i in image_ids:
             self.add_image(
                 "taco", image_id=i,
-                path=os.path.join(image_dir,taco_alla_coco.imgs[i]['file_name']),                
+                path=os.path.join(image_raw_dir,taco_alla_coco.imgs[i]['file_name']),                
                 width=taco_alla_coco.imgs[i]["width"],
                 height=taco_alla_coco.imgs[i]["height"],
                 annotations=taco_alla_coco.loadAnns(taco_alla_coco.getAnnIds(

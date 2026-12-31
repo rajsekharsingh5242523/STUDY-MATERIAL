@@ -1,10 +1,8 @@
-
 # ==========================================
 # 1. External libraries
 # ==========================================
 
 import tensorflow as tf
-
 import keras.layers as KL
 import keras.models as KM
 
@@ -15,13 +13,13 @@ from model import resnet_unet_encoder
 
 def decoder_block(inputs, skip_features, num_filters):
 
-    x = KL.Conv2DTranspose(num_filters, (2, 2), strides=2, padding='valid')(inputs)
+    x = KL.Conv2DTranspose(num_filters, (2, 2), strides=2, padding='same')(inputs)
 
-    skip_features = tf.KL.Resizing(x.shape[1], x.shape[2])(skip_features)
+    skip_features = KL.Resizing(skip_features.shape[1],skip_features.shape[2])(x)
 
     x = KL.Concatenate()([x, skip_features])
 
-    x = tf.KL.Conv2D(num_filters, 3, padding='valid')(x)
+    x = KL.Conv2D(num_filters, 3, padding='valid')(x)
     x = KL.Activation('relu')(x)
     x = KL.Conv2D(num_filters, 3, padding='valid')(x)
     x = KL.Activation('relu')(x)
@@ -42,6 +40,12 @@ class UNetModel():
     def build(self,config):   
 
         height, width = config.IMAGE_SHAPE[:2]
+        
+        # Image size must be dividable by 2 multiple times
+        if h / 2**6 != int(h / 2**6) or w / 2**6 != int(w / 2**6):
+            raise Exception("Image size must be dividable by 2 at least 6 times "
+                            "to avoid fractions when downscaling and upscaling."
+                            "For example, use 256, 320, 384, 448, 512, ... etc. ")
 
         input_image = KL.Input(shape=[height, width, 3], name="input_image")
 

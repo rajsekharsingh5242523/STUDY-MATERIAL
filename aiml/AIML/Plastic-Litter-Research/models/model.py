@@ -172,7 +172,7 @@ def conv_block(input_tensor, kernel_size, filters, stage, block,
                   '2c', use_bias=use_bias)(x)
     x = BatchNorm(name=bn_name_base + '2c')(x, training=train_bn)
 
-    shortcut = KL.Conv2D(nb_filter3, (1, 1), strides=strides,# here we shortcut convolution produces the same number of output channels as the before this nb_filter3 so this way even if the  no of channel chNged compared to og we can still add
+    shortcut = KL.Conresnet_unet_encoderv2D(nb_filter3, (1, 1), strides=strides,# here we shortcut convolution produces the same number of output channels as the before this nb_filter3 so this way even if the  no of channel chNged compared to og we can still add
                          name=conv_name_base + '1', use_bias=use_bias)(input_tensor)
     shortcut = BatchNorm(name=bn_name_base + '1')(shortcut, training=train_bn)
 
@@ -289,16 +289,17 @@ def resnet_graph(input_image, architecture, stage5=False, train_bn=True):
 
 
 def resnet_unet_encoder(input_image, architecture,train_bn=True):
-        
-        assert architecture in ["resnet50", "resnet101"]
-        
-        # Stage 1
+                
+        # Stage 1 
         x = KL.ZeroPadding2D((3, 3))(input_image)
         x = KL.Conv2D(64, (7, 7), strides=(2, 2), name='conv1', use_bias=True)(x)
         x = BatchNorm(name='bn_conv1')(x, training=train_bn)
         x = KL.Activation('relu')(x)
         C0=x
-        C1 = x = KL.MaxPooling2D((3, 3), strides=(2, 2), padding="same")(x)
+        # till here we are completed 1 conv 3x3
+
+        C1 = x = KL.MaxPooling2D((3, 3), strides=(2, 2), padding="same")(x) # here wea re mmoving  to the next(2) stage
+        
         # Stage 2
         x = conv_block(x, 3, [64, 64, 256], stage=2, block='a', strides=(1, 1), train_bn=train_bn) # here the imput the imput image filter is of 256 but then in side the resnet encoding we are using 64 to first descrease and then yes secound 64 for learingi the pattern for less computing power the rescale it to original filter size as input 
         x = identity_block(x, 3, [64, 64, 256], stage=2, block='b', train_bn=train_bn)
@@ -312,7 +313,7 @@ def resnet_unet_encoder(input_image, architecture,train_bn=True):
         # Stage 4
         x = conv_block(x, 3, [256, 256, 1024], stage=4, block='a',strides=(2, 2), train_bn=train_bn) #Where ResNet-50 and ResNet-101 Differ
         
-        block_count = {"resnet50": 5, "resnet101": 22}[architecture]
+        block_count = {"resnet34": 16}[architecture]
         for i in range(block_count):
             x = identity_block(x, 3, [256, 256, 1024], stage=4, block=chr(98 + i), train_bn=train_bn)
         C4 = x
@@ -1678,6 +1679,10 @@ def build_detection_targets(rpn_rois, gt_class_ids, gt_boxes, gt_masks, config):
         # Pick part of the mask and resize it
         y1, x1, y2, x2 = rois[i].astype(np.int32)
         m = class_mask[y1:y2, x1:x2]
+
+        # Convert Boolean mask to float before resizing
+        m = m.astype(np.float32)
+        
         mask = skimage.transform.resize(m, config.MASK_SHAPE, order=1, mode="constant")
         masks[i, :, :, class_id] = mask
 
